@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logseq Lite v4</title>
+
+    <!-- 開源 JS 1: Vditor (MIT) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.7/dist/index.css" />
+    <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.7/dist/index.min.js"></script>
+
+    <!-- 開源 JS 2: MiniSearch (MIT) -->
+    <script src="https://cdn.jsdelivr.net/npm/minisearch@7.1.1/dist/umd/index.min.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #ffffff;
+            --bg-sidebar: #f4f5f7;
+            --text-main: #2c3e50;
+            --border-color: #e1e4e8;
+            --primary: #0052cc;
+            --success: #00875a;
+            --hover: #ebecf0;
+            --sidebar-width: 300px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+            color: var(--text-main);
+            background: var(--bg-main);
+            overflow: hidden;
+        }
+
+        /* 左側邊欄 + 收折動畫 */
+        #sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            flex-shrink: 0;
+            transition: width 0.2s ease, min-width 0.2s ease, padding 0.2s ease, opacity 0.15s ease;
+            overflow: hidden;
+        }
+        body.sidebar-collapsed #sidebar {
+            width: 0;
+            min-width: 0;
+            padding: 0;
+            border-right: none;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        button {
+            padding: 8px 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 8px;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+        button:hover { opacity: 0.9; }
+        button.restore-btn { background: var(--success); font-weight: bold; }
+        button.secondary { background: #5e6c84; }
+        button.ghost {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            margin-bottom: 0;
+        }
+        button.ghost:hover { background: var(--hover); }
+
+        #search-box {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            margin: 6px 0 10px;
+            font-size: 14px;
+        }
+        #search-stats {
+            font-size: 12px;
+            color: #6b778c;
+            margin-bottom: 6px;
+            white-space: nowrap;
+        }
+        #file-list {
+            flex: 1;
+            overflow-y: auto;
+            list-style: none;
+        }
+        #file-list li {
+            padding: 8px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            word-break: break-all;
+            margin-bottom: 2px;
+        }
+        #file-list li:hover { background: var(--hover); }
+        #file-list li.active { background: #deebff; color: var(--primary); font-weight: bold; }
+        .search-snippet {
+            font-size: 12px;
+            color: #5e6c84;
+            margin-top: 3px;
+            display: block;
+            font-weight: normal;
+        }
+
+        /* 右側主編輯區 */
+        #main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        #toolbar {
+            padding: 8px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fafbfc;
+            gap: 12px;
+        }
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        #current-file-name {
+            font-weight: bold;
+            font-size: 16px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #status { font-size: 12px; color: var(--success); white-space: nowrap; }
+
+        #vditor-wrapper {
+            min-height: 0;
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        #vditor {
+            border: none !important;
+            height: 100% !important;
+        }
+
+        /* 編輯器內容強制靠欄位左邊（覆寫 Vditor 預設置中/最大寬度留白） */
+        #vditor .vditor-ir pre.vditor-reset,
+        #vditor .vditor-sv,
+        #vditor .vditor-wysiwyg pre.vditor-reset,
+        #vditor .vditor-preview {
+            max-width: 100% !important;
+            width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            text-align: left !important;
+        }
+        #vditor .vditor-ir pre.vditor-reset {
+            padding-left: 20px !important;
+            padding-right: 20px !important;
+        }
+        #vditor .vditor-content { min-height: 0; }
+        #vditor .vditor-ir { min-width: 0; min-height: 0; }
+        #vditor .vditor-ir pre.vditor-reset { height: 100%; overflow-y: auto; }
+        #links { max-height: 30vh; overflow-y: auto; padding: 8px 20px; border-top: 1px solid var(--border-color); font-size: 13px; }
+        #links:empty { display: none; }
+        #links button { margin: 4px 6px 0 0; padding: 4px 8px; font-size: 13px; }
+        #theme-select, #search-box, button.ghost { font-family: inherit; }
+        #theme-select { padding: 5px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-main); }
+        body.dark {
+            color-scheme: dark;
+            --bg-main: #1e2126; --bg-sidebar: #181a1f; --text-main: #d6dae1;
+            --border-color: #353a44; --hover: #2a2e36; --success: #2f855a;
+        }
+        body.dark #toolbar { background: var(--bg-sidebar); }
+        body.dark #search-box { background: var(--bg-main); color: var(--text-main); }
+        body.dark #file-list li.active { background: #26354f; color: #8ab4ff; }
+        body.dark .search-snippet, body.dark #search-stats { color: #9aa4b2; }
+        body.dark #status { color: #68d391; }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <!-- IndexedDB 恢復按鈕 (有紀錄時才會顯示) -->
+        <button id="btn-restore-dir" class="restore-btn" style="display:none;"></button>
+        <button id="btn-open-dir">📂 選擇筆記資料夾</button>
+        <button id="btn-today" class="secondary" style="display:none;">📅 回到今日日誌</button>
+
+        <input type="text" id="search-box" placeholder="MiniSearch 搜尋 *.md (支援模糊/中文)..." disabled>
+        <div id="search-stats">尚未載入資料夾</div>
+        <ul id="file-list"></ul>
+        <button id="btn-new" style="margin: 8px 0 0;" disabled>➕ 新增 md</button>
+    </div>
+
+    <div id="main">
+        <div id="toolbar">
+            <div class="toolbar-left">
+                <button id="btn-toggle-sidebar" class="ghost" title="收折或展開側邊欄 (Alt+B)">☰ 收折</button>
+                <button id="btn-quick-today" class="ghost" style="display:none;" title="跳轉今日日誌">📅 今日</button>
+                <span id="current-file-name">請先選擇或恢復本地筆記資料夾</span>
+            </div>
+            <div class="toolbar-right">
+                <span id="status"></span>
+                <select id="theme-select" aria-label="外觀設定" title="外觀設定">
+                    <option value="system">跟隨系統</option>
+                    <option value="light">淺色</option>
+                    <option value="dark">深色</option>
+                </select>
+                <button id="btn-save" style="margin: 0; padding: 6px 12px;" disabled>手動存檔 (Ctrl+S)</button>
+            </div>
+        </div>
+        <div id="vditor-wrapper">
+            <div id="vditor"></div>
+        </div>
+        <div id="links"></div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 全域狀態與 DOM 元素
+        // ==========================================
+        let dirHandle = null;
+        let savedHandle = null;
+        let currentFileHandle = null;
+        let filesCache = []; // [{ name, handle, content }]
+        let autoSaveTimer = null;
+        let vditor = null;
+        let current = null;          // 目前開啟的檔案
+        let saveQueue = Promise.resolve();
+        let openSeq = 0;
+        let folders = new Set();       // 子資料夾路徑，例如 'pages/工作'
+        let openFolders = new Set();   // 已展開的資料夾
+        let selectedDir = '';          // 新增 md 的目的地，'' 為根目錄
+        let vditorReady = false;
+
+        const btnRestoreDir = document.getElementById('btn-restore-dir');
+        const btnOpenDir = document.getElementById('btn-open-dir');
+        const btnToday = document.getElementById('btn-today');
+        const btnQuickToday = document.getElementById('btn-quick-today');
+        const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+        const btnSave = document.getElementById('btn-save');
+        const searchBox = document.getElementById('search-box');
+        const searchStats = document.getElementById('search-stats');
+        const fileListEl = document.getElementById('file-list');
+        const currentFileNameEl = document.getElementById('current-file-name');
+        const statusEl = document.getElementById('status');
+
+        // ==========================================
+        // 1.5 左欄收折控制
+        // ==========================================
+        function setSidebarCollapsed(collapsed) {
+            document.body.classList.toggle('sidebar-collapsed', collapsed);
+            btnToggleSidebar.textContent = collapsed ? '☰ 展開' : '☰ 收折';
+            try { localStorage.setItem('logseq_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+        }
+
+        btnToggleSidebar.addEventListener('click', () => {
+            const next = !document.body.classList.contains('sidebar-collapsed');
+            setSidebarCollapsed(next);
+        });
+
+        // ==========================================
+        // 2. IndexedDB 工具 (用於儲存與讀取 dirHandle)
+        // ==========================================
+        const DB_NAME = 'LogseqLiteDB';
+        const STORE_NAME = 'handles';
+        const HANDLE_KEY = 'lastDirHandle';
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onupgradeneeded = () => {
+                    request.result.createObjectStore(STORE_NAME);
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveDirHandleToDB(handle) {
+            const db = await openDB();
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(handle, HANDLE_KEY);
+            return tx.complete;
+        }
+
+        async function getDirHandleFromDB() {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).get(HANDLE_KEY);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function checkPreviousHandle() {
+            try {
+                const handle = await getDirHandleFromDB();
+                if (handle) {
+                    savedHandle = handle;
+                    btnRestoreDir.textContent = `🔄 授權恢復：${handle.name}`;
+                    btnRestoreDir.style.display = 'block';
+                }
+            } catch (err) {
+                console.warn('讀取 IndexedDB 失敗:', err);
+            }
+        }
+
+        // ==========================================
+        // 3. MiniSearch 初始化
+        // ==========================================
+        function customTokenizer(text) {
+            if (!text) return [];
+            const runs = text.toLowerCase().match(/[a-z0-9_]+|[\u3400-\u9fff]+/g) || [];
+            return runs.flatMap(t => /^[a-z0-9_]/.test(t) ? [t]
+                : [...t, ...Array.from({ length: t.length - 1 }, (_, i) => t.slice(i, i + 2))]);
+        }
+
+        const searchTokenizer = (text) => (text.toLowerCase().match(/[a-z0-9_]+|[\u3400-\u9fff]+/g) || [])
+            .flatMap(t => /^[a-z0-9_]/.test(t) || t.length === 1 ? [t]
+                : Array.from({ length: t.length - 1 }, (_, i) => t.slice(i, i + 2)));
+
+        const miniSearch = new MiniSearch({
+            fields: ['name', 'content'],
+            tokenize: customTokenizer,
+            searchOptions: {
+                tokenize: searchTokenizer,
+                combineWith: 'AND',
+                boost: { name: 2 },
+                fuzzy: term => /^[a-z]{4,}$/.test(term) ? 0.2 : false,
+                prefix: true
+            }
+        });
+
+        // ==========================================
+        // 4. Vditor 初始化
+        // ==========================================
+        function initVditor() {
+            vditor = new Vditor('vditor', {
+                height: '100%',
+                mode: 'ir',
+                placeholder: '請先在左側選擇或恢復資料夾，即可開始記錄...',
+                cache: { enable: false },
+                toolbarConfig: { pin: true },
+                input: () => {
+                    if (!current) return;
+                    statusEl.textContent = '編輯中...';
+                    clearTimeout(autoSaveTimer);
+                    autoSaveTimer = setTimeout(flush, 1000);
+                },
+                after: () => {
+                    if (!dirHandle) vditor.disabled();
+                    vditorReady = true;
+                    applyTheme();
+                }
+            });
+        }
+
+        // ==========================================
+        // 5. 資料夾授權、恢復與掃描
+        // ==========================================
+        async function activateDirectory(handle) {
+            if (!await flush()) return;   // 舊資料夾存檔失敗時不切換
+            current = null;
+            dirHandle = handle;
+            await saveDirHandleToDB(handle);
+            btnRestoreDir.style.display = 'none';
+            btnToday.style.display = 'block';
+            btnQuickToday.style.display = 'inline-block';
+            searchBox.disabled = false;
+            btnSave.disabled = false;
+            vditor.enable();
+
+            await loadAllFilesAndIndex();
+            await openOrCreateToday();
+        }
+
+        btnRestoreDir.addEventListener('click', async () => {
+            if (!savedHandle) return;
+            try {
+                const permission = await savedHandle.requestPermission({ mode: 'readwrite' });
+                if (permission === 'granted') {
+                    await activateDirectory(savedHandle);
+                } else {
+                    alert('未取得資料夾讀寫權限，請重新選擇資料夾。');
+                }
+            } catch (err) {
+                console.error('恢復授權失敗:', err);
+                alert('資料夾可能已移動或刪除，請重新選擇。');
+            }
+        });
+
+        btnOpenDir.addEventListener('click', async () => {
+            try {
+                const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                await activateDirectory(handle);
+            } catch (err) {
+                console.error('取消或無法存取資料夾:', err);
+            }
+        });
+
+        async function makeEntry(dir, prefix, handle) {
+            const file = await handle.getFile();
+            return { id: prefix + handle.name, name: handle.name, dir, handle,
+                     content: await file.text(), mtime: file.lastModified, baseline: null };
+        }
+
+        function addToIndex(f, redraw = true) {
+            filesCache.push(f);
+            filesCache.sort((a, b) => b.name.localeCompare(a.name));
+            miniSearch.add({ id: f.id, name: f.name, content: f.content });
+            if (redraw) refreshList();
+        }
+
+        async function scan(dir, prefix) {
+            for await (const entry of dir.values()) {
+                if (entry.name.startsWith('.')) continue;
+                if (entry.kind === 'file') {
+                    if (entry.name.endsWith('.md')) addToIndex(await makeEntry(dir, prefix, entry), false);
+                } else if (entry.name !== 'node_modules' && prefix + entry.name !== 'logseq') {
+                    folders.add(prefix + entry.name);   // logseq/ 是設定與備份，略過
+                    await scan(entry, prefix + entry.name + '/');
+                }
+            }
+        }
+
+        async function loadAllFilesAndIndex() {
+            filesCache = [];
+            folders = new Set();
+            openFolders = new Set();
+            selectedDir = '';
+            searchBox.value = '';
+            miniSearch.removeAll();
+            statusEl.textContent = '建立索引中...';
+            await scan(dirHandle, '');
+            btnNew.disabled = false;
+            btnOpenDir.textContent = '📂 切換資料夾';
+            refreshList();
+        }
+
+        // 開啟檔案；不存在才建立。已有內容絕不覆寫
+        async function openPath(sub, name, template) {
+            const id = sub ? `${sub}/${name}` : name;
+            let f = filesCache.find(x => x.id === id);
+            if (!f) {
+                let dir = dirHandle, path = '';
+                for (const part of sub.split('/').filter(Boolean)) {
+                    dir = await dir.getDirectoryHandle(part, { create: true });
+                    path = path ? `${path}/${part}` : part;
+                    folders.add(path);
+                }
+                const handle = await dir.getFileHandle(name, { create: true });
+                if ((await handle.getFile()).size === 0) await writeFile(handle, template);
+                f = await makeEntry(dir, sub ? sub + '/' : '', handle);
+                addToIndex(f);
+            }
+            await openFile(f);
+        }
+
+        async function openOrCreateToday() {
+            const n = new Date();
+            const parts = [n.getFullYear(), String(n.getMonth() + 1).padStart(2, '0'), String(n.getDate()).padStart(2, '0')];
+            const logseqName = parts.join('_') + '.md';
+            const oldName = parts.join('') + '.md';
+            const found = filesCache.find(f => f.id === 'journals/' + logseqName || f.id === oldName);
+            if (found) return openFile(found);
+            // 沿用舊版格式的資料夾維持原樣，其餘採用 Logseq 的 journals/
+            const legacy = filesCache.some(f => /^\d{8}\.md$/.test(f.id))
+                && !filesCache.some(f => f.id.startsWith('journals/'));
+            await openPath(legacy ? '' : 'journals', legacy ? oldName : logseqName, '- \n');
+        }
+
+        btnToday.addEventListener('click', openOrCreateToday);
+        btnQuickToday.addEventListener('click', openOrCreateToday);
+
+        const isDirty = () => current !== null && vditor.getValue() !== current.baseline;
+
+        async function openFile(f) {
+            const seq = ++openSeq;
+            if (!await flush()) return;          // 存檔失敗就留在原頁
+            if (f === current) return;
+            const disk = await f.handle.getFile();
+            const text = await disk.text();
+            if (seq !== openSeq) return;
+            if (isDirty()) return openFile(f);   // 讀檔期間又打了字
+            clearTimeout(autoSaveTimer);
+            f.content = text;
+            f.mtime = disk.lastModified;
+            current = f;
+            vditor.setValue(text, true);
+            f.baseline = vditor.getValue();      // 沒編輯就不改寫原檔
+            miniSearch.replace({ id: f.id, name: f.name, content: text });
+            currentFileNameEl.textContent = f.id;
+            const parts = f.id.split('/').slice(0, -1);
+            parts.forEach((_, i) => openFolders.add(parts.slice(0, i + 1).join('/')));
+            selectedDir = parts.join('/');
+            statusEl.textContent = '已載入';
+            refreshList();
+            renderLinks();
+        }
+
+        async function writeFile(handle, content) {
+            const writable = await handle.createWritable();
+            await writable.write(content);
+            await writable.close();
+        }
+
+        // 呼叫當下就鎖定「哪個檔案、什麼內容」，再排隊寫入
+        function flush() {
+            clearTimeout(autoSaveTimer);
+            if (!isDirty()) return saveQueue.then(() => true);
+            const file = current, content = vditor.getValue();
+            const job = saveQueue.then(() => save(file, content)).then(() => true, err => {
+                console.error(err);
+                statusEl.textContent = '⚠️ 存檔失敗，內容尚未寫入';
+                return false;
+            });
+            saveQueue = job;
+            return job;
+        }
+
+        async function save(file, content) {
+            while (file.movedTo) file = file.movedTo;
+            const disk = await file.handle.getFile();
+            if (disk.lastModified !== file.mtime) {
+                // 被其他程式改過：另存副本，保留兩邊
+                const name = file.name.replace(/\.md$/, `.conflict-${Date.now()}.md`);
+                const handle = await file.dir.getFileHandle(name, { create: true });
+                await writeFile(handle, content);
+                const copy = await makeEntry(file.dir, file.id.slice(0, -file.name.length), handle);
+                copy.baseline = content;
+                addToIndex(copy);
+                file.movedTo = copy;
+                if (current === file) { current = copy; currentFileNameEl.textContent = copy.id; }
+                alert(`此檔案已被其他程式修改。你的版本另存為 ${name}`);
+                return;
+            }
+            await writeFile(file.handle, content);
+            file.mtime = (await file.handle.getFile()).lastModified;
+            file.content = file.baseline = content;
+            miniSearch.replace({ id: file.id, name: file.name, content });
+            statusEl.textContent = `已存檔 (${new Date().toLocaleTimeString()})`;
+            renderLinks();
+        }
+
+        // 雙向連結 [[頁面]]
+        function titleOf(f) {
+            const t = f.name.replace(/\.md$/, '').replace(/___/g, '/');
+            try { return decodeURIComponent(t); } catch (_) { return t; }
+        }
+        const linksIn = text => [...new Set([...text.matchAll(/\[\[([^\[\]\n]+)\]\]/g)].map(m => m[1]))];
+
+        function openPage(title) {
+            const hit = filesCache.find(f => titleOf(f).toLowerCase() === title.toLowerCase());
+            if (hit) return openFile(hit);
+            const safe = title.replace(/\//g, '___')
+                .replace(/[\\:*?"<>|%]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
+            return openPath('pages', safe + '.md', '- \n');
+        }
+
+        function renderLinks() {
+            const box = document.getElementById('links');
+            box.replaceChildren();
+            if (!current) return;
+            const title = titleOf(current).toLowerCase();
+            const add = (label, items) => {
+                if (!items.length) return;
+                const row = document.createElement('div');
+                row.textContent = label;
+                items.forEach(([text, go]) => {
+                    const b = document.createElement('button');
+                    b.className = 'ghost';
+                    b.textContent = text;
+                    b.addEventListener('click', go);
+                    row.appendChild(b);
+                });
+                box.appendChild(row);
+            };
+            add('本頁連到：', linksIn(current.content).map(t => [t, () => openPage(t)]));
+            add('連到本頁：', filesCache
+                .filter(f => f !== current && linksIn(f.content).some(t => t.toLowerCase() === title))
+                .map(f => [titleOf(f), () => openFile(f)]));
+        }
+
+        btnSave.addEventListener('click', flush);
+        window.addEventListener('beforeunload', e => {
+            if (isDirty()) { flush(); e.preventDefault(); e.returnValue = ''; }
+        });
+        document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+        window.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                flush();
+            } else if (e.altKey && e.code === 'KeyB') {   // Ctrl+B 留給粗體
+                e.preventDefault();
+                setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
+            }
+        });
+
+        // ==========================================
+        // 7. MiniSearch 即時搜尋與側邊欄渲染
+        // ==========================================
+        function addRow(text, depth, active, onClick) {
+            const li = document.createElement('li');
+            li.textContent = text;
+            li.style.paddingLeft = `${10 + depth * 16}px`;
+            li.classList.toggle('active', active);
+            li.tabIndex = 0;
+            li.addEventListener('click', onClick);
+            li.addEventListener('keydown', e => { if (e.key === 'Enter') onClick(); });
+            fileListEl.appendChild(li);
+            return li;
+        }
+
+        const parentOf = path => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+
+        function renderTree(parent = '', depth = 0) {
+            if (!dirHandle) return;
+            if (!parent) {
+                addRow(`🏠 ${dirHandle.name}`, 0, selectedDir === '', () => { selectedDir = ''; refreshList(); });
+            }
+            [...folders].filter(d => parentOf(d) === parent).sort().forEach(d => {
+                const isOpen = openFolders.has(d);
+                addRow(`${isOpen ? '▾' : '▸'} 📁 ${d.split('/').pop()}`, depth, selectedDir === d, () => {
+                    isOpen ? openFolders.delete(d) : openFolders.add(d);
+                    selectedDir = d;
+                    refreshList();
+                });
+                if (isOpen) renderTree(d, depth + 1);
+            });
+            filesCache.filter(f => parentOf(f.id) === parent)
+                .forEach(f => addRow(`📄 ${f.name}`, depth, f === current, () => openFile(f)));
+        }
+
+        // 搜尋結果用平面清單，顯示完整路徑
+        function renderFileList(list, keyword) {
+            list.forEach(file => {
+                const li = addRow(`📄 ${file.id}`, 0, file === current, () => openFile(file));
+                const idx = file.content.toLowerCase().indexOf(keyword.toLowerCase());
+                if (idx !== -1) {
+                    const span = document.createElement('span');
+                    span.className = 'search-snippet';
+                    span.textContent = `...${file.content.substring(Math.max(0, idx - 12), idx + 28).replace(/\n/g, ' ')}...`;
+                    li.appendChild(span);
+                }
+            });
+        }
+
+        function refreshList() {
+            const keyword = searchBox.value.trim();
+            const list = keyword
+                ? miniSearch.search(keyword).map(r => filesCache.find(f => f.id === r.id)).filter(Boolean)
+                : filesCache;
+            searchStats.textContent = keyword ? `找到 ${list.length} 篇符合結果` : `已索引 ${filesCache.length} 篇 Markdown 檔案`;
+            const top = fileListEl.scrollTop;
+            fileListEl.replaceChildren();
+            keyword ? renderFileList(list, keyword) : renderTree();
+            fileListEl.scrollTop = top;
+        }
+
+        const btnNew = document.getElementById('btn-new');
+        btnNew.addEventListener('click', async () => {
+            const where = selectedDir || dirHandle.name;
+            const name = (prompt(`在「${where}」新增筆記，請輸入名稱：`) || '').trim().replace(/\.md$/i, '');
+            if (!name) return;
+            if (/[\\\/:*?"<>|]/.test(name) || name.startsWith('.')) {
+                alert('名稱不能以 . 開頭，也不能包含 \\ / : * ? " < > |');
+                return;
+            }
+            const id = (selectedDir ? selectedDir + '/' : '') + name + '.md';
+            const hit = filesCache.find(f => f.id.toLowerCase() === id.toLowerCase());
+            searchBox.value = '';
+            try {
+                if (hit) await openFile(hit);
+                else await openPath(selectedDir, name + '.md', '- \n');
+                refreshList();
+                vditor.focus();
+            } catch (err) {
+                console.error(err);
+                alert('無法建立檔案，請確認名稱與資料夾權限。');
+            }
+        });
+
+        searchBox.addEventListener('input', refreshList);
+
+        // 外觀設定
+        const themeSelect = document.getElementById('theme-select');
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function applyTheme() {
+            const dark = themeSelect.value === 'dark' || (themeSelect.value === 'system' && systemDark.matches);
+            document.body.classList.toggle('dark', dark);
+            if (vditorReady) vditor.setTheme(dark ? 'dark' : 'classic', dark ? 'dark' : 'light', dark ? 'native' : 'github');
+        }
+        themeSelect.addEventListener('change', () => {
+            try { localStorage.setItem('logseq_theme', themeSelect.value); } catch (_) {}
+            applyTheme();
+        });
+        systemDark.addEventListener('change', applyTheme);
+
+        // 啟動初始化
+        try {
+            if (localStorage.getItem('logseq_sidebar_collapsed') === '1') {
+                setSidebarCollapsed(true);
+            }
+        } catch (_) {}
+        try { themeSelect.value = localStorage.getItem('logseq_theme') || 'system'; } catch (_) {}
+        applyTheme();
+        initVditor();
+        checkPreviousHandle();
+    </script>
+</body>
+</html>
