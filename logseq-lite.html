@@ -13,8 +13,20 @@
     <script src="https://cdn.jsdelivr.net/npm/minisearch@7.1.1/dist/umd/index.min.js"></script>
 
     <style>
-:root{--bg:#fdfdfc;--side:#f3f3f1;--hover:#e9e9e6;--text:#2c2e2d;--muted:#737775;--line:#e4e5e2;--primary:#4d685f;--soft:#e3e9e6;--on:#fff;--ok:#5c7a63;--warn:#96773f;--danger:#a4524c;--dsoft:#f4e5e3;--mark:#f0ead4;--marktext:#6b5a2a}
-body.dark{color-scheme:dark;--bg:#1b1c1c;--side:#161717;--hover:#272928;--text:#d3d5d3;--muted:#8b8f8d;--line:#303332;--primary:#93b0a5;--soft:#26312d;--on:#17201d;--ok:#8aaa91;--warn:#c2a56c;--danger:#d08a83;--dsoft:#382523;--mark:#38331f;--marktext:#d8c78f}
+:root{--bg:#fff;--side:#f7f7f7;--hover:#ededee;--text:#433f38;--muted:#77787a;--line:#e6e6e7;--primary:#45494e;--soft:#e9eaec;--on:#fff;--ok:#3f7350;--warn:#8a6a2c;--danger:#a4453f;--dsoft:#f8e4e2;--mark:#f3ecd2;--marktext:#665420}
+body.dark{color-scheme:dark;--bg:#121212;--side:#1a1a1a;--hover:#272727;--text:#d0d0d0;--muted:#8a8a8a;--line:#2e2e2e;--primary:#c3c7cb;--soft:#2a2b2d;--on:#121212;--ok:#85ac90;--warn:#c4a566;--danger:#d6867f;--dsoft:#3a2220;--mark:#393320;--marktext:#dcca8c}
+/* 強調色：--l 深色票、--p 淺色票 */
+body[data-accent]{--primary:var(--l);--soft:color-mix(in srgb,var(--p) 30%,var(--bg))}
+body.dark[data-accent]{--primary:var(--p);--soft:color-mix(in srgb,var(--l) 50%,var(--bg))}
+#accent{position:relative}
+#accent summary{list-style:none;cursor:pointer;padding:5px}
+#accent summary::-webkit-details-marker{display:none}
+#accent summary i{display:block;width:14px;height:14px;border-radius:50%;background:var(--primary)}
+#swatches{position:absolute;right:0;top:100%;z-index:50;display:grid;grid-template-columns:repeat(8,22px);gap:6px;padding:10px;border-radius:8px;background:var(--side);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#swatches button{width:22px;height:22px;padding:0;border-radius:50%;background:var(--p)}
+body.dark #swatches button{background:var(--l)}
+#swatches button.none{background:linear-gradient(var(--danger),var(--danger)) center/10px 2px no-repeat var(--bg)}
+#swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--side),0 0 0 4px var(--text)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;display:flex;height:100vh;overflow:hidden;color:var(--text);background:var(--bg)}
 ::-webkit-scrollbar{width:6px;height:6px}
@@ -34,7 +46,9 @@ button:focus-visible,select:focus-visible,li:focus-visible,.backlink-card:focus-
 
 #sidebar{width:248px;min-width:248px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;padding:8px;overflow:hidden;background:var(--side);transition:width .2s,min-width .2s,padding .2s}
 body.sidebar-collapsed #sidebar{width:40px;min-width:40px;padding:8px 4px}
-body.sidebar-collapsed #sidebar>:not(#btn-toggle-sidebar){display:none!important}
+body.sidebar-collapsed #sidebar>:not(.side-head){display:none!important}
+.side-head{display:flex;gap:4px}
+body.sidebar-collapsed .side-head{flex-direction:column}
 #btn-toggle-sidebar{align-self:flex-start;color:var(--muted)}
 .sidebar-top{display:flex;flex-direction:column;gap:3px}
 #nav,#side-tabs{display:grid;grid-template-columns:1fr 1fr;gap:2px}
@@ -121,12 +135,35 @@ body:has(#panel:not([hidden])) #main{display:none}
 #panel-list .row-del-btn:hover{background:var(--dsoft)}
 #pager{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}
 #menu{position:fixed;z-index:100;background:var(--bg);color:var(--text);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+/* 加大點擊高度、底色緩慢過渡 */
+button{min-height:34px}
+#swatches button{min-height:0;width:26px;height:26px}
+#swatches{grid-template-columns:repeat(8,26px)}
+button.link-pill{min-height:28px}
+#file-list li,#fav li,#recent li{padding-top:7px;padding-bottom:7px}
+#theme-select{height:34px}
+#toolbar{min-height:44px}
+#panel-list .row{min-height:38px}
+button,#file-list li,#fav li,#recent li,#panel-list .row,.backlink-card,#search-results li{transition:background-color .4s ease,opacity .4s ease}
+#btn-search{filter:grayscale(1)}
+#search-dialog{margin:10vh auto auto;width:min(620px,92vw);height:70vh;padding:12px;border:0;border-radius:10px;background:var(--bg);color:var(--text);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#search-dialog[open]{display:flex;flex-direction:column;gap:8px}
+#search-dialog::backdrop{background:rgba(0,0,0,.4)}
+.search-head{display:flex;gap:6px}
+#search-box{flex:1;height:38px;font-size:14px;background:var(--side)}
+#result-stats{font-size:11.5px;color:var(--muted)}
+#search-results{flex:1;overflow-y:auto;overscroll-behavior:contain;list-style:none}
+#search-results li{padding:8px 10px;border-radius:6px;cursor:pointer;word-break:break-word}
+#search-results li:hover,#search-results li:focus-visible{background:var(--hover)}
 </style>
 </head>
 <body>
 
     <div id="sidebar">
-        <button id="btn-toggle-sidebar" class="ghost" title="收折或展開側邊欄 (Alt+B)">☰ 收折</button>
+        <div class="side-head">
+            <button id="btn-toggle-sidebar" class="ghost" title="收折或展開側邊欄 (Alt+B)">☰ 收折</button>
+            <button id="btn-search" class="ghost" title="搜尋" aria-label="搜尋">🔍</button>
+        </div>
 
         <div class="sidebar-top">
             <button id="btn-restore-dir" class="restore-btn" style="display:none;"></button>
@@ -137,10 +174,6 @@ body:has(#panel:not([hidden])) #main{display:none}
         <div id="nav">
             <button class="ghost" data-mode="journal">📅 日記頁面</button>
             <button class="ghost" data-mode="all">📚 所有頁面</button>
-        </div>
-
-        <div id="search-wrap">
-            <input type="text" id="search-box" placeholder="🔍 MiniSearch 搜尋 *.md..." disabled>
         </div>
 
         <div id="side-tabs">
@@ -172,6 +205,10 @@ body:has(#panel:not([hidden])) #main{display:none}
             </div>
             <div class="toolbar-right">
                 <span id="status"></span>
+                <details id="accent">
+                    <summary title="強調色" aria-label="強調色"><i></i></summary>
+                    <div id="swatches"></div>
+                </details>
                 <select id="theme-select" aria-label="外觀設定" title="外觀設定">
                     <option value="system">跟隨系統</option>
                     <option value="light">淺色</option>
@@ -201,6 +238,15 @@ body:has(#panel:not([hidden])) #main{display:none}
     </aside>
 
     <button id="menu" hidden></button>
+
+    <dialog id="search-dialog" aria-label="搜尋筆記">
+        <div class="search-head">
+            <input type="text" id="search-box" placeholder="搜尋檔名或內文..." autocomplete="off" disabled>
+            <button id="search-close" class="ghost" aria-label="關閉">✕</button>
+        </div>
+        <div id="result-stats"></div>
+        <ul id="search-results"></ul>
+    </dialog>
 
     <script>
         // ==========================================
@@ -260,8 +306,7 @@ body:has(#panel:not([hidden])) #main{display:none}
         });
 
         function updateSideTabUI() {
-            const hasSearch = searchBox.value.trim().length > 0;
-            const showTree = hasSearch || activeSideTab === 'tree';
+            const showTree = activeSideTab === 'tree';
             treePane.hidden = !showTree;
             sideLists.hidden = showTree;
             document.querySelectorAll('#side-tabs button').forEach(btn => {
@@ -272,12 +317,7 @@ body:has(#panel:not([hidden])) #main{display:none}
         document.querySelectorAll('#side-tabs button').forEach(btn => {
             btn.addEventListener('click', () => {
                 activeSideTab = btn.dataset.tab;
-                if (activeSideTab === 'shortcuts' && searchBox.value.trim()) {
-                    searchBox.value = '';
-                    refreshList();
-                } else {
-                    updateSideTabUI();
-                }
+                updateSideTabUI();
             });
         });
 
@@ -802,41 +842,81 @@ body:has(#panel:not([hidden])) #main{display:none}
                 .forEach(f => addRow(`📄 ${f.name}`, depth, f === current, () => openFile(f)));
         }
 
-        function renderFileList(list, keyword) {
-            const terms = keyword.toLowerCase().split(/\s+/).filter(Boolean);
-            list.forEach(file => {
-                const li = addRow(`📄 ${file.id}`, 0, file === current, () => openFile(file));
-                const lower = file.content.toLowerCase();
-                let idx = -1;
-                for (const t of terms) {
-                    const pos = lower.indexOf(t);
-                    if (pos !== -1 && (idx === -1 || pos < idx)) idx = pos;
-                }
-                if (idx !== -1) {
-                    const span = document.createElement('span');
-                    span.className = 'search-snippet';
-                    const start = Math.max(0, idx - 14);
-                    const end = Math.min(file.content.length, idx + 36);
-                    span.textContent = `${start > 0 ? '…' : ''}${file.content.slice(start, end).replace(/\n+/g, ' ')}${end < file.content.length ? '…' : ''}`;
-                    li.appendChild(span);
-                }
+        // 將文字中的關鍵字標記出來
+        function appendMarked(parent, text, terms) {
+            const esc = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            text.split(new RegExp(`(${esc.join('|')})`, 'gi')).forEach((part, i) => {
+                if (i % 2) {
+                    const mark = document.createElement('mark');
+                    mark.className = 'link-highlight';
+                    mark.textContent = part;
+                    parent.appendChild(mark);
+                } else if (part) parent.append(part);
             });
         }
 
-        function refreshList() {
+        // 每篇最多 3 段預覽
+        function snippetsOf(content, terms) {
+            const text = content.replace(/\s+/g, ' ');
+            const lower = text.toLowerCase();
+            const out = [];
+            let from = 0;
+            while (out.length < 3) {
+                const hits = terms.map(t => lower.indexOf(t, from)).filter(i => i >= 0);
+                if (!hits.length) break;
+                const idx = Math.min(...hits);
+                const start = Math.max(0, idx - 20), end = Math.min(text.length, idx + 50);
+                out.push(`${start ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`);
+                from = end;
+            }
+            return out.length ? out : [text.slice(0, 70)];
+        }
+
+        function renderSearch() {
             const keyword = searchBox.value.trim();
+            const terms = keyword.toLowerCase().split(/\s+/).filter(Boolean);
             const list = keyword
-                ? miniSearch.search(keyword).map(r => filesCache.find(f => f.id === r.id)).filter(Boolean)
-                : filesCache;
-            searchStats.textContent = keyword
-                ? `找到 ${list.length} 篇符合結果`
-                : `已索引 ${filesCache.length} 篇 Markdown 檔案`;
+                ? miniSearch.search(keyword).map(r => byId(r.id)).filter(Boolean)
+                : [];
+            $('result-stats').textContent = !dirHandle ? '請先選擇或恢復筆記資料夾'
+                : keyword ? `找到 ${list.length} 篇符合結果` : '輸入關鍵字開始搜尋';
+            $('search-results').replaceChildren(...list.map(file => {
+                const li = document.createElement('li');
+                li.tabIndex = 0;
+                const title = document.createElement('strong');
+                appendMarked(title, file.id, terms);
+                li.appendChild(title);
+                snippetsOf(file.content, terms).forEach(text => {
+                    const span = document.createElement('span');
+                    span.className = 'search-snippet';
+                    appendMarked(span, text, terms);
+                    li.appendChild(span);
+                });
+                const open = () => { searchDialog.close(); openFile(file); };
+                li.onclick = open;
+                li.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); open(); } };
+                return li;
+            }));
+        }
+
+        const searchDialog = $('search-dialog');
+        $('btn-search').onclick = () => {
+            searchDialog.showModal();
+            renderSearch();
+            searchBox.select();
+        };
+        $('search-close').onclick = () => searchDialog.close();
+        searchDialog.addEventListener('click', e => { if (e.target === searchDialog) searchDialog.close(); });
+
+        function refreshList() {
+            searchStats.textContent = `已索引 ${filesCache.length} 篇 Markdown 檔案`;
             const top = fileListEl.scrollTop;
             fileListEl.replaceChildren();
-            keyword ? renderFileList(list, keyword) : renderTree();
+            renderTree();
             updateSideTabUI();
             renderExtras();
             fileListEl.scrollTop = top;
+            if (searchDialog.open) renderSearch();
         }
 
         btnNew.addEventListener('click', async () => {
@@ -861,7 +941,7 @@ body:has(#panel:not([hidden])) #main{display:none}
             }
         });
 
-        searchBox.addEventListener('input', refreshList);
+        searchBox.addEventListener('input', renderSearch);
 
         // ==========================================
         // 8. 我的最愛、最近頁面、右側管理面板與安全刪除
@@ -1084,6 +1164,47 @@ body:has(#panel:not([hidden])) #main{display:none}
         applyTheme();
         initVditor();
         checkPreviousHandle();
+    </script>
+<script>
+        // 強調色（取自 Logseq Accent color）：[名稱, 深色票, 淺色票]
+        (() => {
+            const colors = [
+                ['預設'],
+                ['青藍','0e505c','b0cbe6'],['磚紅','792f24','f0a798'],['紅','7a2f2c','f3a4a7'],['緋紅','7c284a','f39fc1'],
+                ['桃紫','732b5d','e9a1d3'],['紫','5c3065','d6a4df'],['紫羅蘭','4f306c','c9a4e9'],['靛紫','3f3470','b6abe3'],
+                ['靛藍','283a7a','9eb2ed'],['藍','0a508b','7ec9ff'],['湖藍','0c5969','84cfe6'],['藍綠','145954','8ad1cd'],
+                ['翠綠','1f5b3f','97d2b4'],['綠','2a5d32','a3d3a9'],['橙','843d0f','f8b58a']
+            ];
+            const box = document.getElementById('swatches');
+            const picker = document.getElementById('accent');
+            function apply(i) {
+                const [, l, p] = colors[i];
+                if (l) {
+                    document.body.style.setProperty('--l', '#' + l);
+                    document.body.style.setProperty('--p', '#' + p);
+                    document.body.dataset.accent = i;
+                } else delete document.body.dataset.accent;
+                [...box.children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+            }
+            colors.forEach(([name, l, p], i) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.title = name;
+                b.setAttribute('aria-label', name);
+                if (l) { b.style.setProperty('--l', '#' + l); b.style.setProperty('--p', '#' + p); }
+                else b.className = 'none';
+                b.onclick = () => {
+                    apply(i);
+                    picker.open = false;
+                    try { localStorage.setItem('logseq_accent', i); } catch (_) {}
+                };
+                box.appendChild(b);
+            });
+            let saved = 0;
+            try { saved = Number(localStorage.getItem('logseq_accent')) || 0; } catch (_) {}
+            apply(colors[saved] ? saved : 0);
+            document.addEventListener('click', e => { if (!picker.contains(e.target)) picker.open = false; });
+        })();
     </script>
 </body>
 </html>
