@@ -45,8 +45,8 @@ button:focus-visible,select:focus-visible,li:focus-visible,.backlink-card:focus-
 .sidebar-top,#nav,#side-tabs,#file-list,#side-lists,#btn-quick-today,#panel-title,#panel-list span:first-child,.row-del-btn,.backlink-title{filter:grayscale(1)}
 
 #sidebar{width:248px;min-width:248px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;padding:8px;overflow:hidden;background:var(--side);transition:width .2s,min-width .2s,padding .2s}
-body.sidebar-collapsed #sidebar{width:40px;min-width:40px;padding:8px 4px}
-body.sidebar-collapsed #sidebar>:not(.side-head){display:none!important}
+body.sidebar-collapsed #sidebar{width:48px;min-width:48px;padding:8px 4px}
+body.sidebar-collapsed #sidebar>:not(.side-head):not(#tools){display:none!important}
 .side-head{display:flex;gap:4px}
 body.sidebar-collapsed .side-head{flex-direction:column}
 #btn-toggle-sidebar{align-self:flex-start;color:var(--muted)}
@@ -155,6 +155,32 @@ button,#file-list li,#fav li,#recent li,#panel-list .row,.backlink-card,#search-
 #search-results{flex:1;overflow-y:auto;overscroll-behavior:contain;list-style:none}
 #search-results li{padding:8px 10px;border-radius:6px;cursor:pointer;word-break:break-word}
 #search-results li:hover,#search-results li:focus-visible{background:var(--hover)}
+/* 工具並排；收折後只留圖示 */
+#tools{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;filter:grayscale(1)}
+#tools .sidebar-top,#tools #nav,#tools #side-tabs{display:contents}
+#tools button{min-width:0;width:100%;margin:0;padding:6px 2px;font-size:11.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;text-align:center;background:transparent;color:var(--text)}
+#tools button:hover:not(:disabled){background:var(--hover)}
+#tools #nav button.active-nav,#tools #side-tabs button.active{background:var(--soft);font-weight:600}
+#tools button::before{content:attr(data-icon);display:block;font-size:17px}
+#tools #btn-restore-dir{grid-column:1/-1;background:var(--soft)}
+body.sidebar-collapsed #tools{grid-template-columns:1fr;overflow-y:auto;min-height:0}
+body.sidebar-collapsed #tools button{font-size:0;height:38px;flex-shrink:0}
+body.sidebar-collapsed #tools #btn-restore-dir{grid-column:auto}
+/* 左欄工具一行一個；收折後只留置中圖示 */
+#tools{grid-template-columns:1fr;gap:2px}
+#tools button{display:flex;align-items:center;gap:8px;height:36px;flex-shrink:0;padding:0 8px;font-size:13px;text-align:left}
+#tools button::before{display:inline-block;width:22px;flex-shrink:0;text-align:center;font-size:16px}
+body.sidebar-collapsed #tools button{justify-content:center;gap:0;padding:0;font-size:0;height:38px}
+/* 新增 md 固定在左欄最底部 */
+#btn-new{display:flex;align-items:center;gap:8px;flex-shrink:0;width:100%;height:36px;margin-top:auto;padding:0 8px;font-size:13px;filter:grayscale(1)}
+#btn-new::before{content:attr(data-icon);width:22px;flex-shrink:0;text-align:center;font-size:16px}
+/* 收折後所有圖示置中 */
+body.sidebar-collapsed #sidebar>#btn-new{display:flex!important}
+body.sidebar-collapsed .side-head{align-items:stretch}
+body.sidebar-collapsed :is(#btn-toggle-sidebar,#btn-search,#btn-new,#tools button){align-self:stretch;justify-content:center;width:100%;height:38px;gap:0;padding:0;text-align:center}
+body.sidebar-collapsed #btn-new{font-size:0}
+body.sidebar-collapsed :is(#btn-new,#tools button)::before{width:100%}
+body.sidebar-collapsed #tools{scrollbar-width:none}
 </style>
 </head>
 <body>
@@ -165,26 +191,28 @@ button,#file-list li,#fav li,#recent li,#panel-list .row,.backlink-card,#search-
             <button id="btn-search" class="ghost" title="搜尋" aria-label="搜尋">🔍</button>
         </div>
 
+        <div id="tools">
         <div class="sidebar-top">
-            <button id="btn-restore-dir" class="restore-btn" style="display:none;"></button>
-            <button id="btn-open-dir">📂 選擇筆記資料夾</button>
-            <button id="btn-today" class="secondary" style="display:none;">📅 回到今日日誌</button>
+            <button id="btn-restore-dir" data-icon="🔄" class="restore-btn" style="display:none;"></button>
+            <button id="btn-open-dir" data-icon="📂" title="選擇資料夾">選擇資料夾</button>
+            <button id="btn-today" class="secondary" style="display:none;" data-icon="📅" title="今日日誌">今日日誌</button>
         </div>
 
         <div id="nav">
-            <button class="ghost" data-mode="journal">📅 日記頁面</button>
-            <button class="ghost" data-mode="all">📚 所有頁面</button>
+            <button class="ghost" data-mode="journal" data-icon="📓" title="日記頁面">日記頁面</button>
+            <button class="ghost" data-mode="all" data-icon="📚" title="所有頁面">所有頁面</button>
         </div>
 
         <div id="side-tabs">
-            <button type="button" data-tab="tree" class="active">📁 檔案目錄</button>
-            <button type="button" data-tab="shortcuts">⭐ 捷徑紀錄</button>
+            <button type="button" data-tab="tree" class="active" data-icon="📁" title="檔案目錄">檔案目錄</button>
+            <button type="button" data-tab="shortcuts" data-icon="⭐" title="捷徑紀錄">捷徑紀錄</button>
+        </div>
+
         </div>
 
         <div id="tree-pane">
             <div id="search-stats">尚未載入資料夾</div>
             <ul id="file-list"></ul>
-            <button id="btn-new" disabled>➕ 新增 md</button>
         </div>
 
         <div id="side-lists" hidden>
@@ -193,6 +221,8 @@ button,#file-list li,#fav li,#recent li,#panel-list .row,.backlink-card,#search-
             <h4>🕘 最近頁面</h4>
             <ul id="recent"></ul>
         </div>
+
+        <button id="btn-new" class="ghost" data-icon="➕" title="新增 md" disabled>新增 md</button>
     </div>
 
     <div id="main">
@@ -314,6 +344,11 @@ button,#file-list li,#fav li,#recent li,#panel-list .row,.backlink-card,#search-
             });
         }
 
+        // 收折時點選目錄或捷徑，先展開側邊欄
+        document.querySelectorAll('#side-tabs button').forEach(b => b.addEventListener('click', () => {
+            if (document.body.classList.contains('sidebar-collapsed')) setSidebarCollapsed(false);
+        }));
+
         document.querySelectorAll('#side-tabs button').forEach(btn => {
             btn.addEventListener('click', () => {
                 activeSideTab = btn.dataset.tab;
@@ -370,7 +405,8 @@ button,#file-list li,#fav li,#recent li,#panel-list .row,.backlink-card,#search-
                 const handle = await getDirHandleFromDB();
                 if (handle) {
                     savedHandle = handle;
-                    btnRestoreDir.textContent = `🔄 授權恢復：${handle.name}`;
+                    btnRestoreDir.textContent = `授權恢復：${handle.name}`;
+                    btnRestoreDir.title = btnRestoreDir.textContent;
                     btnRestoreDir.style.display = 'block';
                 }
             } catch (err) {
@@ -527,7 +563,8 @@ button,#file-list li,#fav li,#recent li,#panel-list .row,.backlink-card,#search-
             favorites = load('fav');
             recent = load('recent');
             btnNew.disabled = false;
-            btnOpenDir.textContent = '📂 切換資料夾';
+            btnOpenDir.textContent = '切換資料夾';
+            btnOpenDir.title = '切換資料夾';
             refreshList();
         }
 
